@@ -1,0 +1,54 @@
+services:
+  client:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    env_file:
+      - client/.env
+    ports:
+      - "5173:5173"
+    depends_on:
+      - gateway
+
+  gateway:
+    build:
+      context: .
+      dockerfile: backend/gateway/Dockerfile
+    env_file:
+      - backend/gateway/.env
+    environment:
+      PORT: 3000
+      FRONTEND_URL: http://localhost:5173
+      REDIS_URL: redis://redis:6379
+      AUTH_SERVICE_URL: http://auth:3001
+      AGENT_SERVICE_URL: http://agent:3002
+    ports:
+      - "3000:3000"
+    depends_on:
+      - auth
+      - agent
+      - redis
+
+  auth:
+    build:
+      context: .
+      dockerfile: backend/services/auth/Dockerfile
+    env_file:
+      - backend/services/auth/.env
+    environment:
+      PORT: 3001
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      - redis
+
+  agent:
+    build:
+      context: .
+      dockerfile: backend/services/agent/Dockerfile
+    env_file:
+      - backend/services/agent/.env
+    environment:
+      PORT: 3002
+
+  redis:
+    image: redis:7-alpine
